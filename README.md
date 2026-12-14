@@ -1,4 +1,4 @@
-# MySQL with AI — Messy Data Auditing, Cleaning & Business Analysis (MySQL 8.4 + OpenAI Codex)
+# MySQL with AI — Messy Data Auditing, Cleaning & Business Analysis (MySQL + OpenAI Codex)
 
 A hands-on project demonstrating how to pair **MySQL 8.4** with **OpenAI Codex** to audit messy business data, catch real SQL edge cases, build a clean analytical table, and answer core business questions—without needing a dedicated database team.
 
@@ -15,7 +15,7 @@ Contains **50 wholesale spice orders** across Maharashtra with 13 columns (`Orde
 
 ## Repository Structure
 * `masala_market.csv` — Raw 50-row dataset used for the walkthrough
-* `mysql_runbook.md` — Step-by-step execution guide and copy-paste Codex prompts (`Prompt 1` to `Prompt 6`)
+* `prompt` — Step-by-step execution guide and copy-paste Codex prompts (`Prompt 1` to `Prompt 6`)
 * `01_create_and_load.sql` — Creates `masala_ai_demo` and loads `stg_masala_orders` (`VARCHAR(100)` staging table)
 * `02_audit_dirty_data.sql` — Flags missing values, whitespace, invalid categories, numeric issues, and bad dates
 * `03_bad_query_demo.sql` — Demonstrates what goes wrong when querying uncleaned data
@@ -58,4 +58,4 @@ Contains **50 wholesale spice orders** across Maharashtra with 13 columns (`Orde
 * **Invalid dates:** Malformed dates like `'2024-99-15'` must be caught before monthly trend grouping.
 
 ## YouTube Walkthrough & Full Playlist Feedback
-Watch the full walkthrough on YouTube (Jaivik Maulik) and check `mysql_runbook.md` for the exact prompts. If you want a full step-by-step **MySQL with AI** playlist, leave a comment on the video!
+Watch the full walkthrough on YouTube [Jaivik Maulik](https://youtu.be/WaiYTD4ZIpc) for the exact prompts. If you want a full step-by-step **MySQL with AI** playlist, leave a comment on the video!
