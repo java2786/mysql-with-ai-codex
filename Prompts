@@ -1,0 +1,84 @@
+Prompt 1
+Inspect masala_market.csv in this folder. Summarize the column names, row count, and any obvious formatting or data quality issues you spot in the raw CSV. Do not modify masala_market.csv.
+
+
+
+
+Prompt 2
+Read masala_market.csv and generate a MySQL script saved as 01_create_and_load.sql (using standard LF \n line endings only, with zero \r carriage returns in the file or inside string values).
+The script must:
+1. Create database masala_ai_demo (CHARACTER SET utf8mb4) if not exists and USE it.
+2. Drop and create staging table stg_masala_orders with all 13 columns as VARCHAR(100) so dirty rows load without failing.
+3. Load all 50 data rows using standard INSERT INTO stg_masala_orders VALUES (...) statements (do not use LOAD DATA INFILE). Strip any trailing \r from CSV values when generating the INSERTs.
+
+
+
+Prompt 3
+Create 02_audit_dirty_data.sql using LF (\n) line endings only (no \r).
+Start with:
+USE masala_ai_demo;
+
+Strip any carriage return characters (REPLACE(col, '\r', '')) from values and write a single MySQL 8.4-compatible SELECT query that audits `stg_masala_orders` across all columns and reports one row per field and issue:
+Columns to output: Order_ID, column_name, column_value, issue_reason
+
+Detect and clearly label these issues:
+1. Missing values: SQL NULL, blank/whitespace-only strings, or placeholders like 'NULL' and 'N/A' (case-insensitive).
+2. Whitespace issues: leading spaces, trailing spaces, or repeated spaces ('  ') in text or date fields.
+3. Category issues: Category values not matching 'Ground Spices', 'Whole Spices', or 'Spice Blends' (case-sensitive comparison using COLLATE utf8mb4_bin, without CAST(... AS BINARY)).
+4. Numeric issues: non-numeric values in numeric columns (Quantity_KG, Price_Per_KG, Total_Amount, Cost_Per_KG, Profit) and negative numbers.
+5. Date issues: invalid date formats (expected DD-MM-YYYY or MM/DD/YYYY) or invalid calendar dates (such as month 99 or invalid day for the month/year).
+
+Important MySQL 8.4 rules:
+- Do NOT use CAST(... AS BINARY) or CHAR(...) anywhere in the query (use '\r' instead of CHAR(13), and '^...$' instead of CHAR(92)) so you never trigger ERROR 3995.
+- End with ORDER BY Order_ID, column_name, issue_reason;
+
+
+Prompt 4
+Write a naive MySQL query on stg_masala_orders (without cleaning) that calculates total revenue and total profit by City, and lists the top 5 orders by Profit. Save it as 03_bad_query_demo.sql (LF \n line endings only, no \r) so I can demonstrate what goes wrong when dirty data is not handled.
+
+Prompt 5
+Write a MySQL script saved as 04_clean_table.sql (LF \n line endings only, no \r) that drops and creates clean_masala_orders from stg_masala_orders with proper data types (DATE, INT, DECIMAL(10,2)) and applies these rules:
+1. Strip any \r or \n characters, trim outer spaces, and collapse double spaces in Salesperson, Customer_Name, City, State, Spice_Name, Category; convert empty strings, 'NULL', and 'N/A' to SQL NULL.
+2. Standardize City case (e.g., 'pune' -> 'Pune') and fix 'Ground Spicess' -> 'Ground Spices'.
+3. Parse valid DD-MM-YYYY or MM/DD/YYYY dates with STR_TO_DATE, setting invalid dates like '2024-99-15' to NULL.
+4. Safely convert numeric columns so non-numeric values like 'ERR#600' become NULL, and fix negative Price_Per_KG using ABS() when Total_Amount matches Quantity_KG * ABS(Price_Per_KG).
+
+
+
+
+
+clean_masala_orders
+USE masala_ai_demo;
+
+-- SUM implicitly converts the VARCHAR amounts to numbers.
+-- GROUP BY uses the original city labels, including blanks.
+SELECT
+    City,
+    SUM(Total_Amount) AS total_revenue,
+    SUM(Profit) AS total_profit
+FROM clean_masala_orders
+GROUP BY City
+ORDER BY total_revenue DESC, City;
+
+-- Profit is VARCHAR, so this ranks the stored text lexicographically.
+SELECT
+    Order_ID,
+    City,
+    Profit
+FROM clean_masala_orders
+ORDER BY Profit DESC, Order_ID
+LIMIT 5;
+
+
+
+
+Prompt 6
+Write a MySQL script saved as 05_business_analysis.sql (LF \n line endings only, no \r) against clean_masala_orders to answer 4 business questions:
+1. Which spices are most profitable? (Show Spice_Name, total_kg, total_revenue, total_profit, and profit_margin_pct, ordered by total_profit DESC)
+2. Which cities generate the highest revenue? (Label NULL cities as 'Unknown City', show order_count, total_revenue, total_profit, avg_order_value, ordered by total_revenue DESC)
+3. How do salespersons compare? (Show Salesperson, order_count, total_revenue, total_profit, avg_order_value, ordered by total_revenue DESC)
+4. What monthly/seasonal trends exist in sales? (Group by Year-Month for valid dates, show order_count, total_revenue, total_profit, ordered chronologically)
+5. Avoid unquoted MySQL reserved words like year_month as column aliases—always backtick aliases like `year_month` or use sales_month.
+Use NULLIF to prevent division-by-zero errors.
+
+
